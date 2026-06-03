@@ -70,18 +70,46 @@
   onScroll();
 
   /* Mobil menü */
+  var navBackdrop = document.getElementById("navBackdrop");
+
+  function setMenuOpen(open) {
+    if (!nav || !menuToggle) return;
+    nav.classList.toggle("is-open", open);
+    menuToggle.setAttribute("aria-expanded", String(open));
+    menuToggle.setAttribute("aria-label", open ? "Menüyü kapat" : "Menüyü aç");
+    document.body.classList.toggle("menu-open", open);
+    if (header) header.classList.toggle("is-menu-open", open);
+    if (navBackdrop) {
+      navBackdrop.classList.toggle("is-visible", open);
+      if (open) {
+        navBackdrop.removeAttribute("hidden");
+        navBackdrop.setAttribute("aria-hidden", "false");
+      } else {
+        navBackdrop.setAttribute("hidden", "");
+        navBackdrop.setAttribute("aria-hidden", "true");
+      }
+    }
+  }
+
+  function closeMenu() {
+    setMenuOpen(false);
+  }
+
   if (menuToggle && nav) {
     menuToggle.addEventListener("click", function () {
-      var open = nav.classList.toggle("is-open");
-      menuToggle.setAttribute("aria-expanded", String(open));
-      document.body.style.overflow = open ? "hidden" : "";
+      setMenuOpen(!nav.classList.contains("is-open"));
     });
+    if (navBackdrop) {
+      navBackdrop.addEventListener("click", closeMenu);
+    }
     nav.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", function () {
-        nav.classList.remove("is-open");
-        menuToggle.setAttribute("aria-expanded", "false");
-        document.body.style.overflow = "";
-      });
+      link.addEventListener("click", closeMenu);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && nav.classList.contains("is-open")) closeMenu();
+    });
+    window.addEventListener("resize", function () {
+      if (window.innerWidth >= 992 && nav.classList.contains("is-open")) closeMenu();
     });
   }
 
@@ -131,14 +159,18 @@
     lightboxImg.src = item.src;
     lightboxImg.alt = item.alt;
     lightbox.hidden = false;
-    document.body.style.overflow = "hidden";
+    if (!document.body.classList.contains("menu-open")) {
+      document.body.style.overflow = "hidden";
+    }
   }
 
   function closeLightbox() {
     if (!lightbox) return;
     lightbox.hidden = true;
     lightboxImg.removeAttribute("src");
-    document.body.style.overflow = "";
+    if (!document.body.classList.contains("menu-open")) {
+      document.body.style.overflow = "";
+    }
   }
 
   function showNext(delta) {
